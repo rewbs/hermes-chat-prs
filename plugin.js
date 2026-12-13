@@ -114,6 +114,46 @@ const muted = 'var(--ui-text-tertiary)'
 const inline = { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }
 const button = 'rounded-md hover:bg-(--chrome-action-hover) focus-visible:outline-ring'
 const url = ref => `https://github.com/${ref.owner}/${ref.repo}/pull/${ref.number}`
+
+// Desktop stacks composer.top below the follow-up group. Share its unused end
+// only when the whole strip fits. Never move or restyle another contribution.
+function fitBesideActions(strip) {
+  const surface = strip.parentElement
+  if (surface.dataset.slot !== 'composer-fade') return
+
+  // Actions mount independently of PR discovery. Their shortcuts also change
+  // width as the draft changes, even when the composer itself hasn't resized.
+  let resize
+  const siblings = new MutationObserver(watch)
+  function watch() {
+    resize?.disconnect()
+    siblings.disconnect()
+    siblings.observe(surface, { childList: true })
+    strip.style.marginTop = ''
+    const group = strip.previousElementSibling
+    if (!group?.matches('[role="group"]')) return
+    siblings.observe(group, { childList: true })
+    const actions = [...group.children]
+    if (!actions.length || !actions.every(el => el.matches('button'))) return
+
+    resize = new ResizeObserver(() => {
+      const box = strip.getBoundingClientRect()
+      const row = group.getBoundingClientRect()
+      const fits = row.height > 0 && actions.every(action => {
+        const rect = action.getBoundingClientRect()
+        return rect.height === row.height && rect.right + 12 <= box.left
+      })
+      const gap = parseFloat(getComputedStyle(surface).rowGap) || 0
+      strip.style.marginTop = fits ? `-${gap + (row.height + box.height) / 2}px` : ''
+    })
+    resize.observe(strip)
+    resize.observe(group)
+    for (const action of actions) resize.observe(action)
+  }
+  watch()
+  return () => { siblings.disconnect(); resize?.disconnect() }
+}
+
 function badge(state) {
   const [label, name, token] = states[state]
   return h('span', { style: { ...inline, gap: 4, flexShrink: 0, color: `var(${token})`, fontWeight: 550 } },
@@ -174,10 +214,12 @@ function ChatPRs({ ctx, owner, sid, opened }) {
     (items.length > 0 || more) && h('button', { type: 'button', className: button, 'aria-haspopup': 'dialog',
       'aria-label': `Show pull requests in this chat: ${total}`, onClick: () => opened.set(true),
       title: items.map(r => `${r.owner}/${r.repo}#${r.number} · ${states[r.state][0]}${r.title ? ` · ${r.title}` : ''}`).join('\n'),
-      style: { ...inline, gap: 12, maxWidth: '100%', width: 'fit-content', padding: '4px 8px', fontSize: 11,
+      ref: fitBesideActions,
+      style: { ...inline, alignSelf: 'flex-end', gap: 12, maxWidth: '100%', width: 'fit-content', padding: '1px 8px', fontSize: '0.6875rem',
         whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } },
-      h('span', { style: { ...inline, flexShrink: 0, fontWeight: 600 } }, total, h(Codicon, { name: 'chevron-down', size: '0.75rem' })),
-      h('span', { style: { ...inline, flexWrap: 'wrap', height: 18, lineHeight: '18px', gap: 12, overflow: 'hidden' } },
+      h('span', { style: { ...inline, flexWrap: 'wrap', justifyContent: 'flex-end', alignContent: 'flex-start',
+        height: '1.125rem', lineHeight: '1.125rem', gap: 12, overflow: 'hidden' } },
+        h('span', { style: { ...inline, flexShrink: 0, fontWeight: 600 } }, total, h(Codicon, { name: 'chevron-down', size: '0.75rem' })),
         items.map(r => h('span', { key: r.key, style: { ...inline, flexShrink: 0 } }, `#${r.number}`, badge(r.state)))),
       (!online || history.isError) && 'Stale'),
     h(DialogContent, { style: { width: 'min(560px, 94vw)', maxWidth: '94vw' } },

@@ -1,6 +1,6 @@
 # Chat PRs
 
-Standalone Hermes Desktop plugin. Use **PRs** in the composer or **Cmd/Ctrl+K → Show pull requests in this chat** in any chat, even an empty one. The focused chat also gets a compact, clickable row above its input when it mentions a GitHub pull request. Open and draft PRs come first. Select a PR to open it on GitHub.
+Standalone Hermes Desktop plugin. Use **PRs** in the composer or **Cmd/Ctrl+K → Show pull requests in this chat** in any chat, even an empty one. When the focused chat mentions a GitHub pull request, a clickable summary appears on the right above the input. It shares the row with follow-up actions when there’s room. Open and draft PRs come first. Select a PR to open it on GitHub.
 
 ## What counts
 
